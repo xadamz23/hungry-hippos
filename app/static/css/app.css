@@ -21,6 +21,14 @@
   --sticker: #ffd84a;
   --note: rgba(255, 216, 74, .11);
   --warn: #ffa294;
+  /* Meal tags on List rows. Only ever tinted text and rings, never a filled bar, so a meal can't pass for a store
+     section. All light enough for AA text on the glass. */
+  --meal-0: #5eead4;
+  --meal-1: #ffab99;
+  --meal-2: #c4b5fd;
+  --meal-3: #93c5fd;
+  --meal-4: #f9a8d4;
+  --meal-5: #bef264;
   --nav-h: 64px;
   /* Space under the floating nav: clear of the screen edge, or of the home indicator. */
   --nav-bottom: max(12px, calc(var(--safe-b) + 6px));
@@ -194,7 +202,7 @@ textarea.input { min-height: 110px; line-height: 1.45; resize: vertical; }
 
 .q { font-size: 15.5px; font-weight: 700; color: #231a00; background: var(--sticker); padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
 /* The ring keeps the darker section colors visible on the dark background. */
-.dot, .it .aisle i { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
+.dot { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
 .star { width: 24px; height: 24px; }
 .star.on { fill: var(--sticker); stroke: #5c4400; stroke-width: 1.6; }
@@ -255,25 +263,33 @@ textarea.input { min-height: 110px; line-height: 1.45; resize: vertical; }
   border-radius: 1px; background: var(--faint); pointer-events: none;
   transform: scaleX(0); transform-origin: left center; transition: transform .2s ease-out; }
 .it.done::after { transform: scaleX(1); }
-/* Meal rows have a second line naming the aisle, so strike through the name, not the gap between. */
-.it:has(.aisle)::after { top: 22px; }
+/* Rows from a meal have a second line of tags, so strike through the name, not the gap between. */
+.it:has(.from)::after { top: 24px; }
 .it.done .what { opacity: .6; }
 .it.done .n { color: var(--ink-2); }
 .it.done .q { background: rgba(255, 255, 255, .08); color: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .it::after { transition: none; } }
-/* Meal sections: an ink heading, and each item names its store section. */
-.sign.meal { background: #131c24; display: flex; align-items: center; gap: 9px; }
-.sign.meal svg { width: 18px; height: 18px; color: var(--go-light); flex: none; }
-.sign.meal .cnt { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
-.it .aisle { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-2); }
-.it .aisle i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+/* Items from a meal sit in their store section with a tag per meal, colored --meal-0 to --meal-5. */
+.it .what > span:first-child { min-width: 0; }
+.it .from { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.mtag {
+  --mc: var(--meal-0);
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 8px 1px 6px; border-radius: 99px;
+  font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--mc);
+  background: color-mix(in srgb, var(--mc) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 38%, transparent);
+}
+.mtag.m1 { --mc: var(--meal-1); }
+.mtag.m2 { --mc: var(--meal-2); }
+.mtag.m3 { --mc: var(--meal-3); }
+.mtag.m4 { --mc: var(--meal-4); }
+.mtag.m5 { --mc: var(--meal-5); }
+.mtag svg { width: 12px; height: 12px; flex: none; }
+.mtag b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Checked items are hidden unless the List's Show checked switch is on.
-   The "Meals" / "Everything else" labels go too once either part is all checked.
    The clear-checked strip only shows with them, next to the items it would remove.
    A row just checked off while they're hidden lingers (app.js listView) so the strike is seen. */
 .list-view:not(.show-checked) #list-body .it.done:not(.lingering),
 .list-view:not(.show-checked) #list-body section:not(:has(.it:not(.done), .it.lingering)),
-.list-view:not(.show-checked) #list-body:has(.all-done) .grp,
 .list-view:not(.show-checked) .checked-strip,
 .show-checked .all-checked { display: none; }
 .all-checked { padding: 16px 18px; margin: 0; }

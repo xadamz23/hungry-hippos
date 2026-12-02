@@ -58,7 +58,7 @@ def test_grouped_walk_order(seeded):
     assert [i.name for i in groups[0][1]] == ["Cilantro", "Garlic", "Bananas"]
 
 
-def test_meal_groups(seeded):
+def test_meal_items_go_to_their_sections(seeded):
     shopping.add_text(seeded, "milk")
     shopping.add_meal(seeded, make_meal(seeded, "Chili", "1 lb ground beef\n1 cup sour cream\n1 yellow onion"))
     tacos = make_meal(seeded, "Tacos", "12 corn tortillas\n1 lime")
@@ -66,12 +66,16 @@ def test_meal_groups(seeded):
     seeded.delete(tacos)
     seeded.commit()
     seeded.expire_all()
-    groups = shopping.meal_groups(seeded)
-    assert [(name, [i.name for i in items]) for name, items in groups] == [
-        ("Chili", ["Yellow onion", "Ground beef", "Sour cream"]),
-        ("Tacos", ["Lime", "Corn tortillas"]),
+    groups = shopping.grouped(seeded)
+    assert [(s.name, [i.name for i in items]) for s, items in groups] == [
+        ("Produce", ["Yellow onion", "Lime"]),
+        ("Meat & Seafood", ["Ground beef"]),
+        ("Pasta & Mexican", ["Corn tortillas"]),
+        ("Dairy & Eggs", ["Milk", "Sour cream"]),
     ]
-    assert [s.name for s, _ in shopping.grouped(seeded)] == ["Dairy & Eggs"]
+    # Each meal gets its own tag color, in the order it went on the list; a deleted meal is keyed by name.
+    chili = seeded.scalar(select(Meal).where(Meal.name == "Chili"))
+    assert shopping.meal_hues(seeded) == {chili.id: 0, "Tacos": 1}
 
 
 def test_progress(seeded):
@@ -180,7 +184,7 @@ def test_undo_remove_after_its_meal_was_deleted(seeded):
     assert (source.meal_id, source.meal_name) == (None, "Tacos")
 
 
-def test_undo_keeps_a_meals_place_in_the_list(seeded):
+def test_undo_keeps_a_meals_tag_color(seeded):
     from datetime import timedelta
 
     tacos = make_meal(seeded, "Tacos", "1 lb ground beef")
@@ -194,7 +198,7 @@ def test_undo_keeps_a_meals_place_in_the_list(seeded):
     first = min(seeded.scalars(select(ListItem)), key=lambda i: i.id)
     shopping.undo(seeded, shopping.remove(seeded, first.id))
     seeded.expire_all()
-    assert [name for name, _ in shopping.meal_groups(seeded)] == ["Tacos", "Chili"]
+    assert shopping.meal_hues(seeded) == {tacos.id: 0, chili.id: 1}
 
 
 def test_clear_checked_with_nothing_checked_has_no_undo(seeded):

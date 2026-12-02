@@ -239,26 +239,26 @@ def _list_items(session: Session) -> list[ListItem]:
     return session.scalars(select(ListItem).order_by(ListItem.checked, ListItem.created_at, ListItem.id)).all()
 
 
-def meal_groups(session: Session) -> list[tuple[str, list[ListItem]]]:
-    """Items added from a meal, one group per meal (oldest first), each in walk order."""
-    by_meal: dict[object, tuple[str, list[ListItem]]] = {}
-    for item in _list_items(session):
-        if not item.sources:
-            continue
-        src = item.sources[0]  # older lists may have merged several meals into one row
-        key = src.meal_id if src.meal_id is not None else src.meal_name  # the meal may have been deleted
-        by_meal.setdefault(key, (src.meal_name, []))[1].append(item)
-    out = []
-    # Ordered by when the meal's items were added; Undo keeps created_at, so a put-back group doesn't jump to the end.
-    for name, items in sorted(by_meal.values(), key=lambda g: min((i.created_at, i.id) for i in g[1])):
-        items.sort(key=lambda i: (i.checked, i.section.position if i.section else 1_000_000))
-        out.append((name, items))
+MEAL_HUES = 6  # --meal-0 to --meal-5 in app.css
+
+
+def _meal_key(source: ListItemSource) -> object:
+    return source.meal_id if source.meal_id is not None else source.meal_name  # the meal may have been deleted
+
+
+def meal_hues(session: Session) -> dict[object, int]:
+    """A tag color (0 to MEAL_HUES - 1) per meal on the list, in the order the meals were added.
+    Keyed by meal id, or by name once the meal is deleted. Undo keeps created_at, so a put-back meal keeps its color."""
+    out: dict[object, int] = {}
+    for item in sorted(_list_items(session), key=lambda i: (i.created_at, i.id)):
+        for src in item.sources:
+            out.setdefault(_meal_key(src), len(out) % MEAL_HUES)
     return out
 
 
 def grouped(session: Session) -> list[tuple[Section, list[ListItem]]]:
-    """Items not from a meal, grouped by store section in walk order."""
-    items = [i for i in _list_items(session) if not i.sources]
+    """Every item, typed or from a meal, grouped by store section in walk order."""
+    items = _list_items(session)
     all_sections = session.scalars(select(Section).order_by(Section.position, Section.id)).all()
     by_section: dict[int | None, list[ListItem]] = {}
     for item in items:
