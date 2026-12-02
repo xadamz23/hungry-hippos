@@ -101,7 +101,7 @@ git push origin "$tag"
 
 # build & push docker image
 echo "[INFO] building docker image"
-docker buildx build --platform linux/amd64 -t "$image" --load .
+docker buildx build --builder default --platform linux/amd64 -t "$image" --load .
 
 echo "[INFO] pushing docker image"
 docker push "$image"
