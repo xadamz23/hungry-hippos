@@ -6,11 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 
-# Dependencies first, so this layer is reused until pyproject.toml changes.
+# Dependencies first, so this layer is reused until pyproject.toml or the base image changes.
+# The base image tag is left unpinned on purpose, so builds pick up its security updates.
+# uv installs them (about 3x faster than pip in the emulated amd64 build). It's mounted for this step
+# only, so it isn't in the image. Also unpinned on purpose: a new uv release rebuilds this layer once.
+# UV_COMPILE_BYTECODE bakes in the .pyc files pip used to make; PYTHONDONTWRITEBYTECODE stops Python
+# writing them at run time, so without them every start would recompile.
 COPY pyproject.toml ./
-RUN --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=from=ghcr.io/astral-sh/uv:latest,source=/uv,target=/usr/local/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
     python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']))" > /tmp/requirements.txt \
- && pip install -r /tmp/requirements.txt \
+ && UV_COMPILE_BYTECODE=1 uv pip install --system -r /tmp/requirements.txt \
  && rm /tmp/requirements.txt
 
 # Code last: a code change only rebuilds from here.
