@@ -3,7 +3,7 @@
 services:
   app:
     image: ${IMAGE:-xadamz23/hungry-hippos:latest}
-    restart: unless-stopped
+    restart: "no"
     env_file:
       - path: .env
         required: false
@@ -17,7 +17,7 @@ services:
 
   db:
     image: postgres:17
-    restart: unless-stopped
+    restart: "no"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hh}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hh}
