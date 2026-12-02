@@ -2,7 +2,7 @@
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    TZ=America/Detroit
+    TZ=America/Chicago
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 
